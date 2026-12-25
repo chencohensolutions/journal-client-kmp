@@ -42,6 +42,8 @@ import com.chencohensolution.journal.server.HttpCopiesApi
 import com.chencohensolution.journal.server.ServerCopies
 import com.chencohensolution.journal.swap.HttpSwapApi
 import com.chencohensolution.journal.swap.SwapController
+import com.chencohensolution.journal.talk.HttpTalkApi
+import com.chencohensolution.journal.talk.TalkController
 import com.chencohensolution.journal.server.ServerLibrary
 import com.chencohensolution.journal.server.ServerPreviews
 import com.chencohensolution.journal.places.PhotoPlaces
@@ -242,6 +244,13 @@ private var swaps: SwapController? = null
 @Synchronized
 fun swaps(context: Context): SwapController =
     swaps ?: SwapController(HttpSwapApi(serverHttp(context.applicationContext))).also { swaps = it }
+
+private var talk: TalkController? = null
+
+/** Settings › Backup › Talk: this user's Talk account kept in their journal. One per process. */
+@Synchronized
+fun talk(context: Context): TalkController =
+    talk ?: TalkController(HttpTalkApi(serverHttp(context.applicationContext))).also { talk = it }
 
 private fun localSearchApi(context: Context): LocalSearchApi {
     val settings = JournalSettings(SharedPreferencesStore(context))

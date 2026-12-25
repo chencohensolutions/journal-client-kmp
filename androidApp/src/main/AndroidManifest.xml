@@ -80,6 +80,15 @@
 
                 <data android:scheme="journal" android:host="swap" />
             </intent-filter>
+            <!-- journal://talk: the Talk app's Settings › Backup › Connect Journal (Settings › Backup › Talk asks). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="journal" android:host="talk" />
+            </intent-filter>
         </activity>
         <!-- WorkManager's service for long-running workers; backup declares what it does. -->
         <service

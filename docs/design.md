@@ -168,6 +168,12 @@ mobile-mcp was being set up for that: `scripts/wda-simulator.sh`).
 - Copies on a friend's server (swap), encrypted copies, restore, and encrypted accounts (the server can't read them;
   previews and indexes made on the phone), all optional: [plans/swap-and-encryption.md](plans/swap-and-encryption.md).
 
+## Talk's backup
+
+Since Dec 25, 2026 a user's Talk account can be kept in their journal ([screens/talk.md](screens/talk.md)): the app lets
+the user's Talk server in, and backup tells the server what photos are without their location, so a photo sent in Talk
+and backed up from the phone is kept once.
+
 ## Upload and sync
 
 Agreed with the owner Oct 19–20, 2026. **Built:** server upload and previews (journal-server-go

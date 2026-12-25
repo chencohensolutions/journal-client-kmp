@@ -23,6 +23,16 @@ owner's team must have it).
 
 Still missing on iOS:
 
+- **Talk (Dec 25, 2026; Android only).** Settings › Backup › Talk, see [screens/talk.md](screens/talk.md). Shared logic
+  is done: `IosJournal.talk()` gives the `TalkController` (`currentState`/`observe`, `refresh()`, `watch()`,
+  `allow(onReady:)`, `closeInvite()`, `disconnect()`, `nowMillis()`), and `isTalkLink(text:)` knows `journal://talk`.
+  SwiftUI needs: the row in Backup's top card (once `loaded` and not `unsupported`), the page with its question, the
+  invite (Open Talk with `ptt://journal?…`, the QR code, the countdown) and the connected card, `journal://talk` in the
+  app's `onOpenURL`. Android files: `TalkScreen.kt`, `BackupSettings.kt`, `MainActivity.kt`. Strings: `talk_*`. To
+  decide: iOS has no way to open a link only in Talk, so any app that claims `ptt://` could take the code; the QR code
+  alone is safer. Photos aren't told without their location on iOS (`MediaFiles.openWithoutLocation`): whether Talk on
+  iOS gets the location is to be checked first.
+
 - **Tags round 2 (Nov 21, 2026; Android only).** (1) Delete tag: on the Tags ⋯ sheet and a tag page's ⋯, red, with
   a ConfirmSheet ("Delete “%@”?", plural "It comes off its %d photos. The photos stay."), calling
   `stories.deleteTag(tag:)`; from a tag's page it then closes. (2) The storyline's month pill: the Moments

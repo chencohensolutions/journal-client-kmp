@@ -47,6 +47,19 @@ internal class AndroidMediaFiles(context: Context) : MediaFiles {
         return stream.source()
     }
 
+    override val readsWithoutLocation: Boolean get() = true
+
+    /**
+     * Android's redacted copy of the file: what an app that may not read locations gets. Asked for by its own address
+     * ([MediaStore.getRedactedUri]), as this app may read locations and gets the original by any other.
+     */
+    override fun openWithoutLocation(item: MediaItem): Source? {
+        val id = item.id.toLongOrNull() ?: return null
+        val collection = if (item.type == MediaType.VIDEO) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val redacted = MediaStore.getRedactedUri(resolver, ContentUris.withAppendedId(collection, id)) ?: return null
+        return resolver.openInputStream(redacted)?.source()
+    }
+
     override fun takenAt(item: MediaItem): String = rfc3339(item.takenAtMillis, ZoneId.systemDefault())
 
     /** Made in the app's cache (`cache/flac/`), from the WAV in its sound folder. */

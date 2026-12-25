@@ -56,6 +56,9 @@ internal sealed interface Route {
     data class SwapThere(val offerId: String? = null) : Route
     data object CopyPassphrase : Route
 
+    /** Settings › Backup › Talk; [asked]: Talk opened the app for it, and the question shows at once. */
+    data class Talk(val asked: Boolean = false) : Route
+
     /** A person's page, or a group's ("Who's this?"). */
     data class Person(val id: String) : Route
 
@@ -120,6 +123,8 @@ internal sealed interface Route {
         SwapHere -> "swap-here"
         is SwapThere -> "swap-there|${offerId.orEmpty()}"
         CopyPassphrase -> "copy-passphrase"
+        // Not [Talk.asked]: brought back later, the question isn't asked by itself again.
+        is Talk -> "talk"
         is Person -> "person|$id"
         is Similar -> "similar|$itemId"
         is Recompose -> "recompose|${URLEncoder.encode(list, "UTF-8")}|$itemId"
@@ -156,6 +161,7 @@ internal sealed interface Route {
                 "swap-there" -> SwapThere(parts.getOrNull(1)?.ifEmpty { null })
                 // Behind the phone's lock, never brought back by itself: back to the Swap page.
                 "copy-passphrase" -> Swap
+                "talk" -> Talk()
                 "phone-search" -> SearchSettings // On this phone, a screen of its own until Oct 24, 2026
                 "person" -> Person(parts[1])
                 "similar" -> Similar(parts.drop(1).joinToString("|"))

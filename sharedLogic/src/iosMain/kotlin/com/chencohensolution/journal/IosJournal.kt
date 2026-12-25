@@ -45,6 +45,8 @@ import com.chencohensolution.journal.server.HttpCopiesApi
 import com.chencohensolution.journal.server.ServerCopies
 import com.chencohensolution.journal.swap.HttpSwapApi
 import com.chencohensolution.journal.swap.SwapController
+import com.chencohensolution.journal.talk.HttpTalkApi
+import com.chencohensolution.journal.talk.TalkController
 import com.chencohensolution.journal.server.IosServerFiles
 import com.chencohensolution.journal.server.IosServerStream
 import com.chencohensolution.journal.server.KeptOriginals
@@ -179,6 +181,12 @@ object IosJournal {
     /** Settings › Backup › Swap with a friend: this user's swaps with friends' servers. One per process. */
     fun swaps(): SwapController =
         swaps ?: SwapController(HttpSwapApi(serverHttp())).also { swaps = it }
+
+    private var talk: TalkController? = null
+
+    /** Settings › Backup › Talk: this user's Talk account kept in their journal. One per process. */
+    fun talk(): TalkController =
+        talk ?: TalkController(HttpTalkApi(serverHttp())).also { talk = it }
 
     /**
      * Settings › Search › On this phone: the server's indexes kept in Application Support (`local`), out of the

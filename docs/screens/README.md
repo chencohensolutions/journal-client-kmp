@@ -22,6 +22,7 @@ How every screen looks (colors, buttons, type, shapes, sheets, messages, empty a
 | Tags | The tag button on the Journal; a tag opens its photos | [tags.md](tags.md) |
 | Settings | Settings button in the top bar | [settings.md](settings.md) |
 | Swap with a friend | Settings › Backup › Swap with a friend | [swap.md](swap.md) |
+| Talk | Settings › Backup › Talk, or Talk’s Connect Journal (`journal://talk`) | [talk.md](talk.md) |
 | Viewer | Tapping any photo or video | [viewer.md](viewer.md) |
 | Crop | Viewer → Crop, or long press in Moments → Crop | [crop.md](crop.md) |
 

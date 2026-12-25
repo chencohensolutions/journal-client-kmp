@@ -19,3 +19,22 @@ INSERT OR REPLACE INTO ledger VALUES ?;
 
 deleteLedger:
 DELETE FROM ledger WHERE id = ?;
+
+-- What a device file (sha256: the file as it is) is without its location, as Android gives it to other apps: bare_* null
+-- when it has none or is the same without. told: the server knows it, or there is nothing to tell.
+CREATE TABLE without_location (
+    id TEXT NOT NULL PRIMARY KEY,
+    sha256 TEXT NOT NULL,
+    bare_sha256 TEXT,
+    bare_size INTEGER,
+    told INTEGER AS kotlin.Boolean NOT NULL
+);
+
+withoutLocationOf:
+SELECT * FROM without_location WHERE id = ?;
+
+toldWithoutLocation:
+SELECT id, sha256 FROM without_location WHERE told = 1;
+
+upsertWithoutLocation:
+INSERT OR REPLACE INTO without_location VALUES ?;

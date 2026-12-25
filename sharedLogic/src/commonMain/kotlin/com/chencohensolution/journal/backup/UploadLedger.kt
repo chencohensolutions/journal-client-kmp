@@ -2,6 +2,7 @@ package com.chencohensolution.journal.backup
 
 import com.chencohensolution.journal.db.Ledger
 import com.chencohensolution.journal.db.LibraryDatabase
+import com.chencohensolution.journal.db.Without_location
 import com.chencohensolution.journal.library.Measure
 import com.chencohensolution.journal.library.MediaItem
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,6 +36,12 @@ data class LedgerEntry(
     /** Whether this entry still describes [item]: the same file, not changed since it was read. */
     fun matches(item: MediaItem): Boolean = item.sizeBytes == size && item.modifiedMillis == modifiedMillis
 }
+
+/** A photo or video with its location taken out, as Android gives it to other apps (Talk among them). */
+internal data class WithoutLocation(val sha256: String, val size: Long)
+
+/** What the ledger knows of a file without its location: [file] null when it has none, or is the same without it. */
+internal data class WithoutLocationEntry(val file: WithoutLocation?, val told: Boolean)
 
 /**
  * The device's record of hashes and uploads, so a photo is read once and never sent twice. Per device, never synced:
@@ -109,6 +116,25 @@ internal class UploadLedger(
     suspend fun forget(id: String): Unit = mutex.withLock {
         ensureLoaded()
         if (entries.remove(id) != null) withContext(io) { queries.deleteLedger(id) }
+    }
+
+    /** What [entry]'s file is without its location; null when it wasn't looked at yet, or changed since. */
+    suspend fun withoutLocation(entry: LedgerEntry): WithoutLocationEntry? = withContext(io) {
+        queries.withoutLocationOf(entry.id).executeAsOneOrNull()?.takeIf { it.sha256 == entry.sha256 }?.let { row ->
+            val sha = row.bare_sha256
+            val size = row.bare_size
+            WithoutLocationEntry(if (sha != null && size != null) WithoutLocation(sha, size) else null, row.told)
+        }
+    }
+
+    /** [told]: the server knows [file], or there is nothing to tell it. */
+    suspend fun recordWithoutLocation(entry: LedgerEntry, file: WithoutLocation?, told: Boolean) {
+        withContext(io) { queries.upsertWithoutLocation(Without_location(entry.id, entry.sha256, file?.sha256, file?.size, told)) }
+    }
+
+    /** The files with nothing left to tell the server of, by device id: the sha256 each had then. */
+    suspend fun toldWithoutLocation(): Map<String, String> = withContext(io) {
+        queries.toldWithoutLocation().executeAsList().associate { it.id to it.sha256 }
     }
 
     private companion object {

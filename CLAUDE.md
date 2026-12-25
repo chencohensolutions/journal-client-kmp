@@ -11,7 +11,7 @@ whenever a screen changes.
   (`JournalController` connection, `EnrollmentController`, `LibraryController` photo library, `StoriesController`
   the photos' notes (writing with history, tags, crops, Moments sets), the storyline and the Moments feed,
   `SettingsController` the Settings screen, `BackupController`, `FreeUpController`, `SearchController` text search on
-  the server, `CastController` what the phone says to a TV while casting, in `cast/`). Stories were replaced by the
+  the server, `CastController` what the phone says to a TV while casting, in `cast/`, `TalkController` the user's Talk account kept in the journal, in `talk/`). Stories were replaced by the
   storyline on Oct 21, 2026; `StoriesController`, `StoriesState` and the `stories/` package keep their names for now.
   The package is split by concern: `StoriesController.kt` (edits and the rebuild), `StoriesState.kt` (what is
   published and how it is built, the storyline among it), `PhotoNote.kt` (the note and its file store),

@@ -110,6 +110,14 @@ internal class FakeServer : BackupApi {
     /** WAVs kept as FLAC, JPEGs as JPEG XL: the original's sha256 to the kept file's (journal-server-go Store.Find). */
     val encoded = mutableMapOf<String, String>()
 
+    /** A Talk account is connected (talkLink). */
+    var talk = false
+
+    /** What the phone said of a file the server has already: its sha256 without its location. */
+    val learned = mutableMapOf<String, String>()
+
+    override suspend fun talkConnected() = talk
+
     override suspend fun missing(hashes: List<String>) = hashes.filterNot { it in stored || it in encoded }.toSet()
 
     override suspend fun start(request: UploadRequest): StartResult {
@@ -117,6 +125,7 @@ internal class FakeServer : BackupApi {
         started += request.fileName
         if (request.fileName in unauthorizedNames) throw BackupServerException("The server refused this device", unauthorized = true)
         if (request.fileName in refusedNames) throw com.chencohensolution.journal.backup.BackupServerException("time should be RFC3339Nano formatted string")
+        if (request.sha256 in stored || request.sha256 in encoded) request.withoutLocation?.let { learned[request.sha256] = it.sha256 }
         if (request.sha256 in stored || request.sha256 in encoded || request.encodedFrom?.sha256 in encoded) return StartResult.Exists
         if (request.versionOf != null && request.versionOf !in stored) return StartResult.Rejected("UNKNOWN_ORIGINAL")
         requests[request.sha256] = request
