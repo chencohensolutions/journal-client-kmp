@@ -1,5 +1,6 @@
 package com.chencohensolution.journal.ui.library
 
+import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -78,10 +79,19 @@ internal fun TalkRoute(asked: Boolean, talk: TalkController, pop: () -> Unit) {
     }
     val noApp = stringResource(R.string.talk_no_app)
     val open: (String) -> Unit = { if (!openTalk(context, it)) AppMessages.post(noApp) }
+    val lockTitle = stringResource(R.string.talk_ask_title)
+    // Whoever connects can fill the journal from their account: the phone's own lock first, where it has one.
+    val allow = {
+        if (context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true) {
+            askForPhoneLock(context, lockTitle) { talk.allow(open) }
+        } else {
+            talk.allow(open)
+        }
+    }
     val back = { talk.closeInvite(); pop() }
     TalkScreen(
         state, now, asked,
-        TalkActions(allow = { talk.allow(open) }, openTalk = { open(it.link) }, closeInvite = talk::closeInvite, disconnect = talk::disconnect),
+        TalkActions(allow = { allow() }, openTalk = { open(it.link) }, closeInvite = talk::closeInvite, disconnect = talk::disconnect),
         back,
     )
 }

@@ -19,7 +19,7 @@ The top card's last row, also with backup off, once the server answered `talkLin
   `ConfirmSheet`): Talk's server only adds files, and can't see or change anything else.
 - **From Talk**: its Settings › Backup › Connect Journal opens `journal://talk`, which opens this page with the question
   showing. The link holds nothing, so any app or page opening it can only show the question.
-- **Yes** makes an invite (`talkInvite`) and opens Talk with its link (`ptt://journal?…`, only ever to Talk's own app, so
+- **Yes** asks for the phone's own lock (fingerprint, face or PIN, where the phone has one), then makes an invite (`talkInvite`) and opens Talk with its link (`ptt://journal?…`, only ever to Talk's own app, so
   no other app can take the code). Back here meanwhile: **Open Talk**, and the same link as a QR code for Talk on
   another phone, with its time left (10 minutes, once); too old, **Make a new one**. The page asks every 3 s until
   Talk's server used it, every 30 s otherwise (`TalkController.watch`).
