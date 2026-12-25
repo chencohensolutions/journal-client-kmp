@@ -120,6 +120,8 @@ The pages, and what each holds:
   - **Swap with a friend ›** (Nov 8, 2026), the top card's last row, also with backup off, on a server with swaps
     (journal-server 1.1.0): the user's copy at friends' servers and friends' copies here, set up from the phone.
     See [swap.md](swap.md).
+  - **Talk ›** (Dec 25, 2026; Android), under it, on a server that can keep a Talk account: the chats' pictures, videos
+    and voice messages kept in the journal. See [talk.md](talk.md).
   - **Copies on other disks ›** (Oct 28, 2026, option a of
     [the round](../ux-history/backup/2026-10-28-copies.md); Android; iOS since Oct 29, 2026), the top card's last row,
     also with backup off, on a server whose `serverInfo.copies` is on and once it answered with at least one copy

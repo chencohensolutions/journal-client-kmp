@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import com.chencohensolution.journal.enrollment.parseEnrollmentLink
 import com.chencohensolution.journal.ui.EnrollmentWizard
 import com.chencohensolution.journal.swap.parseSwapLink
+import com.chencohensolution.journal.talk.isTalkLink
 import com.chencohensolution.journal.ui.JournalTheme
 import com.chencohensolution.journal.ui.library.JournalCast
 import com.chencohensolution.journal.ui.library.LibraryApp
@@ -32,6 +33,9 @@ class MainActivity : ComponentActivity() {
 
     /** A swap link opened from a friend's message (journal://swap?…), for Swap with a friend. */
     private var swapLink by mutableStateOf<String?>(null)
+
+    /** The Talk app asks to back up here (journal://talk), for Settings › Backup › Talk. */
+    private var talkAsked by mutableStateOf(false)
 
     // Casting, the volume buttons change the TV's volume (asked Nov 10, 2026); otherwise the phone's, as usual.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -101,12 +105,15 @@ class MainActivity : ComponentActivity() {
                         serverIndexing = viewModel.serverIndexing,
                         serverCopies = viewModel.serverCopies,
                         swaps = viewModel.swaps,
+                        talk = viewModel.talk,
                         onRegisterAgain = {
                             viewModel.enrollment.reset()
                             showWizard = true
                         },
                         swapLink = swapLink,
                         swapLinkOpened = { swapLink = null },
+                        talkAsked = talkAsked,
+                        talkAskedOpened = { talkAsked = false },
                     )
                 }
             }
@@ -122,6 +129,10 @@ class MainActivity : ComponentActivity() {
         val data = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
         if (parseSwapLink(data) != null) {
             swapLink = data
+            return
+        }
+        if (isTalkLink(data)) {
+            talkAsked = true
             return
         }
         val link = parseEnrollmentLink(data) ?: return

@@ -39,8 +39,9 @@ class JxlMigrationTest {
     fun aVersion9DatabaseMatchesJpegsKeptAsJxl() = runTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties())
         LibraryDatabase.Schema.create(driver)
-        // Back to version 9's shape: no encoded_sha256 (nor version 11's is_tucked, nor version 12's notes), and its triggers.
+        // Back to version 9's shape: no encoded_sha256 (nor version 11's is_tucked, nor version 12's notes, nor version 13's without_location), and its triggers.
         listOf(
+            "DROP TABLE without_location",
             "ALTER TABLE server_media DROP COLUMN note",
             "ALTER TABLE server_media DROP COLUMN note_version",
             "DROP TABLE note_outbox",

@@ -31,6 +31,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.chencohensolution.journal.storage.ServerCheck
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -105,6 +106,9 @@ data class BackupState(
 
 /** How often progress reaches the screens while bytes move. */
 private val PROGRESS_EVERY = 500.milliseconds
+
+/** How long one run goes on telling the server what files are without their location ([BackupEngine.tellWithoutLocation]). */
+private val TELL_FOR = 5.minutes
 
 /** Bytes per second over the last [WINDOW]: bytes sent, sampled as they go. */
 internal class TransferRate(private val now: () -> TimeMark = TimeSource.Monotonic::markNow) {
@@ -298,7 +302,8 @@ class BackupController internal constructor(
             var shownAt: TimeMark? = null
             val result = createApolloClient(http, url).useClient { apollo ->
                 val packJpegs = settings.serverFeatures?.keepsJpegAsJxl == true
-                BackupEngine(files, ledger, ServerBackupApi(apollo, url, pieceSender ?: KtorPieceSender(http)), locate, check, packJpegs).run(items, current) { counted ->
+                val engine = BackupEngine(files, ledger, ServerBackupApi(apollo, url, pieceSender ?: KtorPieceSender(http)), locate, check, packJpegs)
+                engine.run(items, current) { counted ->
                     // Bytes are reported many times a second; the screens redraw from this state, so it changes at
                     // most every PROGRESS_EVERY, except when a file starts or finishes.
                     val newFile = counted.currentId != shownFile || counted.done != done
@@ -313,6 +318,17 @@ class BackupController internal constructor(
                         scope.launch { reloadLedger() }
                     }
                     onProgress(progress)
+                }.also {
+                    // Backed up already: what follows only helps the server know Talk's copies, so it isn't shown, and
+                    // an error leaves it for the next run.
+                    _state.update { it.copy(activity = BackupActivity.Idle, queued = emptySet()) }
+                    onProgress(BackupProgress(done = 0, total = 0, bytesDone = 0, bytesTotal = 0))
+                    try {
+                        engine.tellWithoutLocation(items, current, TELL_FOR)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                    }
                 }
             }
             _state.update { it.copy(activity = BackupActivity.Idle) }

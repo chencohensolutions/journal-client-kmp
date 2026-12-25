@@ -35,11 +35,19 @@ import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 /** The platform's read access to the photos' bytes. */
 internal interface MediaFiles {
     /** The original bytes from [offset], unredacted (Android otherwise removes GPS from what an app reads). */
     fun open(item: MediaItem, offset: Long): Source
+
+    /** Whether [openWithoutLocation] can: only Android takes the location out of what other apps read. */
+    val readsWithoutLocation: Boolean get() = false
+
+    /** [item]'s bytes as Android gives them to an app that may not read locations; null when they can't be read so. */
+    fun openWithoutLocation(item: MediaItem): Source? = null
 
     /** When [item] was taken, RFC 3339 with the device's UTC offset at that moment. */
     fun takenAt(item: MediaItem): String
@@ -147,11 +155,82 @@ internal class BackupEngine(
     /** Where files are read. */
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    /** A Talk account is connected, asked at each run's start: files with a location are told without it too. */
+    private var talk = false
+
     suspend fun run(items: List<MediaItem>, settings: BackupSettings, onProgress: (BackupProgress) -> Unit): BackupRunResult {
+        talk = files.readsWithoutLocation && api.talkConnected()
         val pending = backupQueue(items, settings).filterNot { ledger.isUploaded(it) }
         // The run's own bookkeeping happens on one thread at a time; the reading and sending go on elsewhere.
         val caller = currentCoroutineContext()[ContinuationInterceptor] as? CoroutineDispatcher ?: Dispatchers.Default
         return withContext(caller.limitedParallelism(1)) { Run(pending, settings, onProgress).go() }
+    }
+
+    /**
+     * After a run: tells the server what the photos and videos it already has are without their location, so that one
+     * Talk sent, or sends later, is known to be the same photo (`StartUploadInput.withoutLocation`). Only while a Talk
+     * account is connected. Each is read twice, once; it goes on for [atMost] and continues on the next run. Returns how
+     * many the server was told of.
+     */
+    suspend fun tellWithoutLocation(items: List<MediaItem>, settings: BackupSettings, atMost: Duration): Int {
+        if (!talk) return 0
+        val started = TimeSource.Monotonic.markNow()
+        val entries = ledger.all()
+        val looked = ledger.toldWithoutLocation()
+        var told = 0
+        for (item in backupQueue(items, settings)) {
+            if (item.type == MediaType.AUDIO) continue
+            val entry = entries[item.id]?.takeIf { it.uploaded && it.matches(item) && looked[item.id] != it.sha256 } ?: continue
+            if (started.elapsedNow() >= atMost) break
+            currentCoroutineContext().ensureActive()
+            val location = try {
+                item.location ?: locate(item)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                continue // Can't be read now: tried again on the next run.
+            }
+            if (location == null) {
+                ledger.recordWithoutLocation(entry, null, told = true)
+                continue
+            }
+            val bare = withoutLocation(item, entry, location) ?: continue
+            if (entry.sha256 in api.missing(listOf(entry.sha256))) {
+                // Another server or data folder since: the next run sends it, and tells it then.
+                ledger.record(entry.copy(uploaded = false))
+                continue
+            }
+            val answer = try {
+                api.start(request(item, entry, asItIs(item, entry), settings).copy(withoutLocation = bare))
+            } catch (e: BackupServerException) {
+                if (e.unauthorized) throw e
+                continue
+            }
+            if (answer == StartResult.Exists) {
+                ledger.recordWithoutLocation(entry, bare, told = true)
+                told++
+            }
+        }
+        return told
+    }
+
+    /**
+     * What [item] is without its [location], read once and kept in the ledger; null without a location, when it is the
+     * same without it, or when it can't be read so now.
+     */
+    private suspend fun withoutLocation(item: MediaItem, entry: LedgerEntry, location: GeoPoint?): WithoutLocation? {
+        if (!talk || location == null || item.type == MediaType.AUDIO) return null
+        ledger.withoutLocation(entry)?.let { return it.file }
+        val bare = try {
+            withContext(io) { files.openWithoutLocation(item)?.let { hashOf(it) } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        val file = bare.takeIf { it.sha256 != entry.sha256 }
+        ledger.recordWithoutLocation(entry, file, told = file == null)
+        return file
     }
 
     /** A file on its way: how far the server is, and how many bytes this run moved (not what it had before). */
@@ -476,8 +555,9 @@ internal class BackupEngine(
     private suspend fun send(item: MediaItem, entry: LedgerEntry, payload: Payload, settings: BackupSettings, onSent: (Long) -> Unit): Outcome {
         val size = payload.size
         repeat(MAX_STARTS) {
+            val request = request(item, entry, payload, settings)
             val answer = try {
-                api.start(request(item, entry, payload, settings))
+                api.start(request)
             } catch (e: BackupServerException) {
                 if (e.unauthorized) throw e
                 // The server refused this file's details (not the connection): skip it, the others go on.
@@ -487,6 +567,9 @@ internal class BackupEngine(
             val start = when (val result = answer) {
                 StartResult.Exists -> {
                     ledger.record(entry.copy(uploaded = true, rejected = null))
+                    // Answered through the JPEG or WAV it was made from, the server doesn't take the rest in: that file
+                    // is told of after the run ([tellWithoutLocation]).
+                    if (request.encodedFrom == null) told(entry, request)
                     return Outcome.ALREADY
                 }
                 is StartResult.Rejected -> {
@@ -540,6 +623,7 @@ internal class BackupEngine(
             when (piece) {
                 is PieceResult.Accepted -> if (piece.complete) {
                     ledger.record(entry.copy(uploaded = true, rejected = null))
+                    told(entry, request)
                     return Outcome.UPLOADED
                 }
                 PieceResult.HashMismatch -> {
@@ -553,9 +637,15 @@ internal class BackupEngine(
         return Outcome.FAILED
     }
 
+    private suspend fun told(entry: LedgerEntry, request: UploadRequest) {
+        request.withoutLocation?.let { ledger.recordWithoutLocation(entry, it, told = true) }
+    }
+
     private suspend fun request(item: MediaItem, entry: LedgerEntry, payload: Payload, settings: BackupSettings): UploadRequest {
         val soundFolder = settings.soundFolders.firstOrNull { it.treeUri == SoundIds.treeOf(item.id) }
-        return request(item, entry, payload, soundFolder)
+        val location = item.location ?: runCatching { locate(item) }.getOrNull()
+        return request(item, entry, payload, soundFolder, location)
+            .copy(withoutLocation = withoutLocation(item, entry, location))
     }
 
     /**
@@ -563,7 +653,7 @@ internal class BackupEngine(
      * sound folders) as its folder, so the server's Settings › Sound folders lists the phone's folders beside the
      * imported ones, and with its kind as the source (call, recording) until the user merges the folder otherwise.
      */
-    private suspend fun request(item: MediaItem, entry: LedgerEntry, payload: Payload, soundFolder: SoundFolder?) = UploadRequest(
+    private suspend fun request(item: MediaItem, entry: LedgerEntry, payload: Payload, soundFolder: SoundFolder?, location: GeoPoint?) = UploadRequest(
         sha256 = payload.sha256,
         size = payload.size,
         fileName = payload.fileName,
@@ -573,7 +663,7 @@ internal class BackupEngine(
         width = item.width.takeIf { it > 0 },
         height = item.height.takeIf { it > 0 },
         durationMillis = item.durationMillis,
-        location = item.location ?: runCatching { locate(item) }.getOrNull(),
+        location = location,
         source = item.source.serverName,
         folder = soundFolder?.name?.takeIf { it.isNotBlank() } ?: item.folder,
         // A sound file changed in place is a new recording, not an edit.
@@ -596,15 +686,22 @@ internal class BackupEngine(
 
 /** The sha256 of [item]'s bytes as they are now, read from the start on [io]. */
 internal suspend fun MediaFiles.sha256(item: MediaItem, io: CoroutineDispatcher = Dispatchers.IO): String = withContext(io) {
+    hashOf(open(item, 0)).sha256
+}
+
+/** The sha256 and size of everything [from] gives; closes it. */
+private suspend fun hashOf(from: Source): WithoutLocation {
     val hashing = HashingSink.sha256(blackholeSink())
     val buffer = Buffer()
-    open(item, 0).use { source ->
+    var size = 0L
+    from.use { source ->
         while (source.read(buffer, READ_SIZE) != -1L) {
+            size += buffer.size
             hashing.write(buffer, buffer.size)
             currentCoroutineContext().ensureActive()
         }
     }
-    hashing.hash.hex()
+    return WithoutLocation(hashing.hash.hex(), size)
 }
 
 private const val READ_SIZE = 1L shl 20

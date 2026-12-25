@@ -5,11 +5,13 @@ import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.exception.ApolloHttpException
 import com.chencohensolution.journal.graphql.MissingMediaQuery
 import com.chencohensolution.journal.graphql.StartUploadMutation
+import com.chencohensolution.journal.graphql.TalkLinkQuery
 import com.chencohensolution.journal.graphql.type.CallInput
 import com.chencohensolution.journal.graphql.type.EncodedFromInput
 import com.chencohensolution.journal.graphql.type.GeoPointInput
 import com.chencohensolution.journal.graphql.type.MediaKind
 import com.chencohensolution.journal.graphql.type.StartUploadInput
+import com.chencohensolution.journal.graphql.type.WithoutLocationInput
 import com.chencohensolution.journal.library.GeoPoint
 import com.chencohensolution.journal.library.MediaType
 import io.ktor.client.HttpClient
@@ -52,6 +54,11 @@ internal data class UploadRequest(
      * answers as this one.
      */
     val encodedFrom: EncodedFrom? = null,
+    /**
+     * Of a photo or video with a location, while a Talk account is connected: the same file without it, as Android gave
+     * it to Talk, so the server keeps one of the two.
+     */
+    val withoutLocation: WithoutLocation? = null,
 )
 
 /** The file another was made from on the phone: a FLAC's WAV, or a JPEG XL's JPEG (which the server rebuilds and checks). */
@@ -100,6 +107,12 @@ internal interface BackupApi {
 
     /** See [PieceSender.maxBytesInFlight]. */
     val maxBytesInFlight: Long get() = Long.MAX_VALUE
+
+    /**
+     * Whether the user's Talk account is kept in their journal too (docs/screens/talk.md): the server is then told what
+     * photos and videos are without their location. False when it can't be asked, or the server is from before it.
+     */
+    suspend fun talkConnected(): Boolean = false
 
     /** Which of [hashes] the server doesn't have. */
     suspend fun missing(hashes: List<String>): Set<String>
@@ -173,6 +186,11 @@ internal class ServerBackupApi(
     override val maxFilesInFlight: Int get() = pieces.maxFilesInFlight
     override val maxBytesInFlight: Long get() = pieces.maxBytesInFlight
 
+    override suspend fun talkConnected(): Boolean {
+        val response = apollo.query(TalkLinkQuery()).execute()
+        return response.exception == null && response.data?.talkLink != null
+    }
+
     override suspend fun missing(hashes: List<String>): Set<String> {
         if (hashes.isEmpty()) return emptySet()
         val response = apollo.query(MissingMediaQuery(hashes)).execute()
@@ -202,6 +220,7 @@ internal class ServerBackupApi(
             versionOf = Optional.presentIfNotNull(request.versionOf),
             call = if (request.isCall) Optional.present(CallInput()) else Optional.absent(),
             encodedFrom = Optional.presentIfNotNull(request.encodedFrom?.let { EncodedFromInput(sha256 = it.sha256, mimeType = it.mimeType, size = it.size, fileName = Optional.presentIfNotNull(it.fileName)) }),
+            withoutLocation = Optional.presentIfNotNull(request.withoutLocation?.let { WithoutLocationInput(sha256 = it.sha256, size = it.size) }),
         )
         val response = apollo.mutation(StartUploadMutation(input)).execute()
         response.exception?.let { throw it.asServerException() }

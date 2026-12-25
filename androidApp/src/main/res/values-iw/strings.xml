@@ -1373,4 +1373,36 @@
         <item quantity="other">היא תוסר מ־%d התמונות שלה. התמונות נשארות.</item>
     </plurals>
     <string name="tag_delete_confirm">מחיקה</string>
+
+    <!-- הגדרות › גיבוי › Talk (TalkScreen.kt) -->
+    <string name="talk_title">Talk</string>
+    <string name="talk_row_none">שמירת התמונות, הסרטונים וההודעות הקוליות מהצ׳אטים ב־Talk כאן</string>
+    <string name="talk_body">כל תמונה, סרטון והודעה קולית מהצ׳אטים שלך ב־Talk נשמרים ביומן, בשרת שלך. יש להם אוסף Talk משלהם, שאפשר להסתיר.</string>
+    <string name="talk_allow">לאפשר ל־Talk לגבות לכאן</string>
+    <string name="talk_ask_title">לאפשר ל־Talk לגבות לכאן?</string>
+    <string name="talk_ask_body">שרת ה־Talk שלך יוסיף ליומן את התמונות, הסרטונים וההודעות הקוליות מהצ׳אטים. הוא לא יכול לראות או לשנות שום דבר אחר ביומן.</string>
+    <string name="talk_ask_replace">ה־Talk של %1$s מחובר עכשיו. החשבון שיחובר יחליף אותו.</string>
+    <string name="talk_not_now">לא עכשיו</string>
+    <string name="talk_continue">ממשיכים ב־Talk</string>
+    <string name="talk_continue_body">ה־Talk בטלפון אחר? סורקים שם את הקוד הזה: הגדרות › גיבוי › סריקת הקוד של Journal.</string>
+    <string name="talk_open">פתיחת Talk</string>
+    <string name="talk_code">קוד QR בשביל Talk</string>
+    <string name="talk_countdown">בתוקף עוד %1$d:%2$02d, פעם אחת</string>
+    <string name="talk_expired">הקוד הזה ישן מדי</string>
+    <string name="talk_again">יצירת קוד חדש</string>
+    <string name="talk_no_app">אי אפשר לפתוח את Talk בטלפון הזה. סורקים את הקוד בטלפון שבו הוא נמצא.</string>
+    <string name="talk_connected">ה־Talk של %1$s מחובר</string>
+    <plurals name="talk_files">
+        <item quantity="one">קובץ %1$s מהצ׳אטים שלך</item>
+        <item quantity="two">%1$s קבצים מהצ׳אטים שלך</item>
+        <item quantity="other">%1$s קבצים מהצ׳אטים שלך</item>
+    </plurals>
+    <string name="talk_files_none">עדיין אין כלום מהצ׳אטים</string>
+    <string name="talk_last">האחרון %1$s</string>
+    <string name="talk_reconnect">חיבור מחדש</string>
+    <string name="talk_disconnect">ניתוק</string>
+    <string name="talk_disconnect_title">לנתק את Talk?</string>
+    <string name="talk_disconnect_body">שום דבר חדש מהצ׳אטים לא יישמר כאן. מה שכבר כאן נשאר.</string>
+    <string name="talk_offline">אין חיבור לשרת. מה שמוצג הוא מקודם.</string>
+    <string name="talk_unsupported">השרת שלך עוד לא יכול לשמור צ׳אטים של Talk: צריך לעדכן קודם את journal-server.</string>
 </resources>

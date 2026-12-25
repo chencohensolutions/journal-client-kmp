@@ -1,0 +1,9 @@
+-- Version 12 to 13 (Dec 25, 2026): what each photo and video with a location is without it, as Android gives it to
+-- other apps (UploadLedger.withoutLocation), so the server knows a file Talk sent is this one.
+CREATE TABLE without_location (
+    id TEXT NOT NULL PRIMARY KEY,
+    sha256 TEXT NOT NULL,
+    bare_sha256 TEXT,
+    bare_size INTEGER,
+    told INTEGER AS kotlin.Boolean NOT NULL
+);

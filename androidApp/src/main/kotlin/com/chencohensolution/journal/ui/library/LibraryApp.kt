@@ -75,6 +75,7 @@ import com.chencohensolution.journal.server.SoundFoldersState
 import com.chencohensolution.journal.server.KeptOriginals
 import com.chencohensolution.journal.server.ServerCopies
 import com.chencohensolution.journal.swap.SwapController
+import com.chencohensolution.journal.talk.TalkController
 import com.chencohensolution.journal.server.ServerIndexing
 import com.chencohensolution.journal.server.ServerLibrary
 import com.chencohensolution.journal.server.ServerPreviews
@@ -109,10 +110,14 @@ fun LibraryApp(
     serverIndexing: ServerIndexing,
     serverCopies: ServerCopies,
     swaps: SwapController,
+    talk: TalkController,
     onRegisterAgain: () -> Unit,
     /** A journal://swap link opened from outside the app (a friend's message), to join; [swapLinkOpened] once used. */
     swapLink: String? = null,
     swapLinkOpened: () -> Unit = {},
+    /** The Talk app asks to back up here (journal://talk); [talkAskedOpened] once the question shows. */
+    talkAsked: Boolean = false,
+    talkAskedOpened: () -> Unit = {},
 ) {
     // Sound recordings play while the app is in front: leaving it pauses them (no background playing).
     val context = LocalContext.current
@@ -127,7 +132,7 @@ fun LibraryApp(
         LocalAudioPlayer provides audioPlayer,
         LocalExploreReads provides remember(stories) { DatabaseExploreReads(stories) },
     ) {
-        LibraryScreens(journal, library, stories, settings, backup, server, freeUp, search, people, findings, localIndexes, models, onboarding, serverIndexing, serverCopies, swaps, onRegisterAgain, swapLink, swapLinkOpened)
+        LibraryScreens(journal, library, stories, settings, backup, server, freeUp, search, people, findings, localIndexes, models, onboarding, serverIndexing, serverCopies, swaps, talk, onRegisterAgain, swapLink, swapLinkOpened, talkAsked, talkAskedOpened)
     }
 }
 
@@ -150,12 +155,16 @@ private fun LibraryScreens(
     serverIndexing: ServerIndexing,
     serverCopies: ServerCopies,
     swaps: SwapController,
+    talk: TalkController,
     onRegisterAgain: () -> Unit,
     swapLink: String?,
     swapLinkOpened: () -> Unit,
+    talkAsked: Boolean,
+    talkAskedOpened: () -> Unit,
 ) {
     val swapState by swaps.state.collectAsStateWithLifecycle()
     val swapMemory = remember { SwapRouteMemory() }
+    val talkState by talk.state.collectAsStateWithLifecycle()
     val phoneSearchState by localIndexes.state.collectAsStateWithLifecycle()
     val modelsState by models.state.collectAsStateWithLifecycle()
     val indexingState by serverIndexing.state.collectAsStateWithLifecycle()
@@ -253,6 +262,13 @@ private fun LibraryScreens(
         swaps.clearOutcome()
         push(Route.SwapThere())
         swapLinkOpened()
+    }
+    // Talk › Settings › Backup › Connect Journal: the question, on the Talk page.
+    LaunchedEffect(talkAsked) {
+        if (!talkAsked) return@LaunchedEffect
+        stack = stack.filterNot { it is Route.Talk }
+        push(Route.Talk(asked = true))
+        talkAskedOpened()
     }
     actions.openFreeUp = { push(Route.FreeUp) }
     // A face's sheet, in a photo's details and after Edit faces: corrections go through the people controller.
@@ -544,7 +560,7 @@ private fun LibraryScreens(
                                         if (backupState.activity !is BackupActivity.Running) server.library.refreshUsage()
                                     }
                                     LaunchedEffect(features?.copies) { if (features?.copies == true) serverCopies.refresh() }
-                                    LaunchedEffect(Unit) { swaps.refresh() }
+                                    LaunchedEffect(Unit) { swaps.refresh(); talk.refresh() }
                                     BackupSettingsScreen(
                                         BackupUi(
                                             backupState, libraryState.notBackedUpCount, actions.backgroundLocation, serverUsage, storiesState.feed.counts,
@@ -555,6 +571,8 @@ private fun LibraryScreens(
                                         openCopies = { push(Route.Copies) },
                                         swap = swapState.takeIf { it.info != null && !it.unsupported },
                                         openSwap = { push(Route.Swap) },
+                                        talk = talkState.takeIf { it.loaded && !it.unsupported },
+                                        openTalk = { push(Route.Talk()) },
                                     )
                                 }
                                 Route.Copies -> {
@@ -567,6 +585,7 @@ private fun LibraryScreens(
                                 }
                                 Route.Swap, Route.SwapHere, is Route.SwapThere, Route.CopyPassphrase ->
                                     SwapRoute(route, swaps, swapMemory, push, pop)
+                                is Route.Talk -> TalkRoute(route.asked, talk, pop)
                                 Route.FreeUp -> {
                                     LaunchedEffect(Unit) { freeUp.refreshPlan() }
                                     FreeUpScreen(ui = storageUi(), actions = actions.storage, back = pop)

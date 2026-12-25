@@ -51,6 +51,7 @@ import com.chencohensolution.journal.backup.WaitReason
 import com.chencohensolution.journal.library.MediaSource
 import com.chencohensolution.journal.server.ServerCopiesState
 import com.chencohensolution.journal.swap.SwapState
+import com.chencohensolution.journal.talk.TalkState
 import com.chencohensolution.journal.server.StorageUsage
 
 // Settings › Backup, a screen of its own since Oct 24, 2026 (its row in Settings says how it goes): what it shows
@@ -112,16 +113,26 @@ internal fun BackupSettingsScreen(
     openCopies: () -> Unit = {},
     swap: SwapState? = null,
     openSwap: () -> Unit = {},
+    talk: TalkState? = null,
+    openTalk: () -> Unit = {},
 ) {
     SettingsScaffold(stringResource(R.string.settings_backup_title), back) {
-        BackupSection(ui, actions, openCopies, swap, openSwap)
+        BackupSection(ui, actions, openCopies, swap, openSwap, talk, openTalk)
     }
     actions.picked.value?.let { picked -> AddFolderDialog(picked, { kind -> actions.addFolder(picked, kind) }, actions.cancelAdd) }
 }
 
 /** Backup: on or off with its status, then what uploads, when, and in which order. */
 @Composable
-private fun BackupSection(ui: BackupUi, actions: BackupActions, openCopies: () -> Unit, swap: SwapState?, openSwap: () -> Unit) {
+private fun BackupSection(
+    ui: BackupUi,
+    actions: BackupActions,
+    openCopies: () -> Unit,
+    swap: SwapState?,
+    openSwap: () -> Unit,
+    talk: TalkState?,
+    openTalk: () -> Unit,
+) {
     val settings = ui.state.settings
     SettingsCard {
         SwitchRow(
@@ -146,6 +157,8 @@ private fun BackupSection(ui: BackupUi, actions: BackupActions, openCopies: () -
         ui.copies?.let { CopiesRow(it, openCopies) }
         // Since Nov 8, 2026 (docs/plans/swap-from-phones.md): on a server with swaps (1.1.0), with backup off too.
         swap?.let { SwapRow(it, openSwap) }
+        // Since Dec 25, 2026 (docs/screens/talk.md): on a server that can keep a Talk account, with backup off too.
+        talk?.let { TalkRow(it, openTalk) }
     }
     if (!settings.enabled) return
 

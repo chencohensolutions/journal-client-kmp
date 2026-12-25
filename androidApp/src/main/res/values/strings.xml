@@ -1308,4 +1308,35 @@
         <item quantity="other">It comes off its %d photos. The photos stay.</item>
     </plurals>
     <string name="tag_delete_confirm">Delete</string>
+
+    <!-- Settings › Backup › Talk (TalkScreen.kt, docs/screens/talk.md) -->
+    <string name="talk_title">Talk</string>
+    <string name="talk_row_none">Keep your Talk chats’ pictures, videos and voice messages here</string>
+    <string name="talk_body">Every picture, video and voice message of your Talk chats is kept in your journal, on your own server. They have a Talk collection of their own, which you can hide.</string>
+    <string name="talk_allow">Let Talk back up here</string>
+    <string name="talk_ask_title">Let Talk back up here?</string>
+    <string name="talk_ask_body">Your Talk server will add your chats’ pictures, videos and voice messages to your journal. It can’t see or change anything else in it.</string>
+    <string name="talk_ask_replace">%1$s’s Talk is connected now. The account you connect takes its place.</string>
+    <string name="talk_not_now">Not now</string>
+    <string name="talk_continue">Continue in Talk</string>
+    <string name="talk_continue_body">Is Talk on another phone? Scan this code there: Settings › Backup › Scan Journal’s code.</string>
+    <string name="talk_open">Open Talk</string>
+    <string name="talk_code">QR code for Talk</string>
+    <string name="talk_countdown">Works for %1$d:%2$02d, once</string>
+    <string name="talk_expired">This code is too old</string>
+    <string name="talk_again">Make a new one</string>
+    <string name="talk_no_app">Talk can’t be opened on this phone. Scan the code with the phone it is on.</string>
+    <string name="talk_connected">%1$s’s Talk is connected</string>
+    <plurals name="talk_files">
+        <item quantity="one">%1$s file from your chats</item>
+        <item quantity="other">%1$s files from your chats</item>
+    </plurals>
+    <string name="talk_files_none">Nothing from your chats yet</string>
+    <string name="talk_last">Last one %1$s</string>
+    <string name="talk_reconnect">Connect again</string>
+    <string name="talk_disconnect">Disconnect</string>
+    <string name="talk_disconnect_title">Disconnect Talk?</string>
+    <string name="talk_disconnect_body">Nothing new from your chats will be kept here. What is here stays.</string>
+    <string name="talk_offline">Can’t reach your server. What shows is from before.</string>
+    <string name="talk_unsupported">Your server can’t keep Talk chats yet: update journal-server first.</string>
 </resources>

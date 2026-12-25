@@ -1,0 +1,14 @@
+# Settings › Backup › Talk (docs/screens/talk.md, journal-server-go docs/talk.md): the caller's Talk account, kept in their
+# journal. Asked on its own: a server from before it doesn't know these fields.
+
+query TalkLink {
+  talkLink { name addedAt files lastAddedAt }
+}
+
+mutation TalkInvite {
+  talkInvite { link code expiresAt }
+}
+
+mutation DisconnectTalk {
+  disconnectTalk
+}
