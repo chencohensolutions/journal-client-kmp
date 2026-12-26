@@ -39,6 +39,9 @@ tries again some minutes later. A silent notification says "Journal updated to 2
 
 - Android asks once per phone: Settings › App updates › "Allow Journal to install updates" (Install unknown apps for
   Journal). Until then a new release is a notification, once per version. After it no tap is needed.
+- Google Play Protect may ask about a version Google hasn't seen ("App scan recommended": scan it, or More details ›
+  Install without scanning), over whatever is on the screen, also for an update in the background; it did on the
+  emulator (Dec 26, 2026, a test key). A version refused there isn't tried again by itself: a notification, and a tap.
 - **Install updates automatically** (Settings › App updates, on): off, a release is only a notification.
 - The first version with the updater (Dec 26, 2026) has to be installed by hand over an older one.
 - Debug, `profile` and UI lab builds never update themselves (`R.bool.self_update`, true only in `src/release`): they

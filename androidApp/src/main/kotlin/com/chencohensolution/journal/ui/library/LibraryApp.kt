@@ -560,6 +560,7 @@ private fun LibraryScreens(
                                             AppUpdatesUi(
                                                 updateState,
                                                 automaticUpdates,
+                                                canInstall = context.packageManager.canRequestPackageInstalls(),
                                                 check = { AppUpdates.check(context) },
                                                 update = { AppUpdates.update(context, it) },
                                                 setAutomatic = { AppUpdates.setAutomatic(context, it) },

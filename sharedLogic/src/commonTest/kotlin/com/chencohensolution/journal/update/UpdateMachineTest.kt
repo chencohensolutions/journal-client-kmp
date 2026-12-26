@@ -10,13 +10,15 @@ class UpdateMachineTest {
 
     @Test
     fun theBackgroundInstallsOnlyWhenNothingIsGoingOn() {
-        fun step(automatic: Boolean = true, offer: AppRelease? = release, canInstall: Boolean = true, busy: Boolean = false, inUse: Boolean = false) =
-            UpdateMachine.unattended(automatic, offer, canInstall, busy, inUse)
+        fun step(automatic: Boolean = true, offer: AppRelease? = release, refused: String? = null, canInstall: Boolean = true, busy: Boolean = false, inUse: Boolean = false) =
+            UpdateMachine.unattended(automatic, offer, refused, canInstall, busy, inUse)
         assertEquals(UnattendedStep.DOWNLOAD, step())
         assertEquals(UnattendedStep.LATER, step(inUse = true))
         assertEquals(UnattendedStep.LATER, step(busy = true))
         assertEquals(UnattendedStep.NOTIFY_ONCE, step(automatic = false))
         assertEquals(UnattendedStep.NOTIFY_ONCE, step(canInstall = false))
+        assertEquals(UnattendedStep.NOTIFY_ONCE, step(refused = release.version))
+        assertEquals(UnattendedStep.DOWNLOAD, step(refused = "2026.12.26"))
         assertEquals(UnattendedStep.NOTHING, step(offer = null, automatic = false))
     }
 

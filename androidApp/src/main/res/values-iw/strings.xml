@@ -1418,7 +1418,7 @@
     <string name="update_downloading">מורידים את Journal %1$s… %2$d%%</string>
     <string name="update_installing">מתקינים את Journal %1$s…</string>
     <string name="update_permission">לאפשר ל־Journal להתקין עדכונים</string>
-    <string name="update_permission_body">מקישים, מפעילים את „התרה מהמקור הזה” עבור Journal וחוזרים לכאן.</string>
+    <string name="update_permission_body">מקישים, מאפשרים ל־Journal להתקין אפליקציות בדף שנפתח, וחוזרים לכאן.</string>
     <string name="update_failed">העדכון נכשל: %1$s</string>
     <string name="update_failed_check">אין חיבור ל־GitHub</string>
     <string name="update_failed_checksum">הקובץ שהורד לא תואם לבדיקת התקינות</string>

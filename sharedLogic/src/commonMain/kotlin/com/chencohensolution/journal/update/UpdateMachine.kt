@@ -36,7 +36,10 @@ enum class UnattendedStep {
     /** Nothing to do: no newer release. */
     NOTHING,
 
-    /** Only the user can go on (automatic updates or "Install unknown apps" are off): tell them, once per version. */
+    /**
+     * Only the user can go on (automatic updates or "Install unknown apps" are off, or this version was refused when
+     * Android asked): tell them, once per version.
+     */
     NOTIFY_ONCE,
 
     /** Busy, or the app in use: try again later. */
@@ -74,10 +77,14 @@ object UpdateMachine {
     fun update(release: AppRelease, canInstall: Boolean): UpdateState =
         if (canInstall) UpdateState.Downloading(release, 0) else UpdateState.NeedsPermission(release)
 
-    /** The background work's next step for [offer]; [inUse]: the app on screen, backing up, freeing up space or casting. */
-    fun unattended(automatic: Boolean, offer: AppRelease?, canInstall: Boolean, busy: Boolean, inUse: Boolean): UnattendedStep = when {
+    /**
+     * The background work's next step for [offer]; [inUse]: the app on screen, backing up, freeing up space or casting.
+     * [refused]: the version an install in the background last ended without installing. Play Protect may ask over
+     * whatever is on the screen, so a version refused there isn't tried again by itself, only on a tap.
+     */
+    fun unattended(automatic: Boolean, offer: AppRelease?, refused: String?, canInstall: Boolean, busy: Boolean, inUse: Boolean): UnattendedStep = when {
         offer == null -> UnattendedStep.NOTHING
-        !automatic || !canInstall -> UnattendedStep.NOTIFY_ONCE
+        !automatic || !canInstall || offer.version == refused -> UnattendedStep.NOTIFY_ONCE
         busy || inUse -> UnattendedStep.LATER
         else -> UnattendedStep.DOWNLOAD
     }

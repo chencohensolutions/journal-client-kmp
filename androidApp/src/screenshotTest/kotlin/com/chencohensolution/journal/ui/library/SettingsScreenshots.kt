@@ -1,9 +1,13 @@
 package com.chencohensolution.journal.ui.library
 
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.chencohensolution.journal.backup.BackupSettings
 import com.chencohensolution.journal.backup.BackupState
@@ -46,6 +50,7 @@ fun Settings() = Screen {
         backup = BackupUi(BackupState(BackupSettings(enabled = true)), waitingCount = 79, canCheckNetworkInBackground = true, serverUsage = serverUsage),
         storage = storage,
         syncProgress = SyncProgress(done = 38_000, total = 95_412),
+        updates = AppUpdatesUi(UpdateState.Latest(0), automatic = true),
     )
 }
 
@@ -57,7 +62,7 @@ fun Settings() = Screen {
 @Composable
 fun SettingsAppUpdates() = Screen {
     val release = AppRelease("2026.12.26.2", "", 0, "")
-    Column {
+    Column(Modifier.background(LibraryColors.Background).padding(bottom = 20.dp)) {
         AppUpdatesSection(AppUpdatesUi(UpdateState.Available(release), automatic = true))
         AppUpdatesSection(AppUpdatesUi(UpdateState.NeedsPermission(release), automatic = false))
     }

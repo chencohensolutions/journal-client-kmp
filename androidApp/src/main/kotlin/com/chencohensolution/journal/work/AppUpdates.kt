@@ -69,6 +69,9 @@ object AppUpdates {
 
     /** The version being installed: "Journal updated to …" once Android has replaced the app. */
     private const val KEY_INSTALLING = "installing_version"
+
+    /** The version an install in the background ended without installing (UpdateMachine.unattended). */
+    private const val KEY_REFUSED = "refused_version"
     private const val HOURLY_WORK = "app-update-hourly"
     private const val INSTALL_WORK = "app-update-install"
     private const val CHANNEL = "app_updates"
@@ -178,7 +181,8 @@ object AppUpdates {
         load(app)
         val offer = findOffer(app)
         val busy = UpdateMachine.busy(_state.value)
-        when (UpdateMachine.unattended(_automatic.value, offer, app.packageManager.canRequestPackageInstalls(), busy, inUse(app))) {
+        val refused = prefs(app).getString(KEY_REFUSED, null)
+        when (UpdateMachine.unattended(_automatic.value, offer, refused, app.packageManager.canRequestPackageInstalls(), busy, inUse(app))) {
             UnattendedStep.NOTHING -> return true
             UnattendedStep.NOTIFY_ONCE -> {
                 notifyOnce(app, offer!!)
@@ -368,7 +372,8 @@ object AppUpdates {
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
         Log.i(TAG, "installer: $status ($code) ${message.orEmpty()}")
         if (status == InstallerStatus.ABORTED || status == InstallerStatus.FAILED) {
-            prefs(context).edit().remove(KEY_INSTALLING).apply()
+            val version = prefs(context).getString(KEY_INSTALLING, null)
+            prefs(context).edit().remove(KEY_INSTALLING).apply { if (unattended) putString(KEY_REFUSED, version) }.apply()
         }
         val release = (_state.value as? UpdateState.Installing)?.release
         val (next, confirmBy) = UpdateMachine.installed(_state.value, status, unattended, message ?: context.getString(R.string.update_failed_install))
