@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether this build updates itself from the GitHub releases (AppUpdates.kt): only the release build
+         (src/release), the one signed with the releases' key. -->
+    <bool name="self_update">false</bool>
+</resources>

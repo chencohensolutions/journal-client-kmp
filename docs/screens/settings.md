@@ -30,7 +30,13 @@ saying how it stands and opening a page of its own; the switches used most stay 
   (`SettingsController.refreshServer`), since the address changes when the app finds the server elsewhere
   (docs/plans/discovery.md, "Phones"). Under the ID, "Server version 2026.11.14 (3f2a9c1 2026-11-14)"
   (`serverInfo.version`, `SettingsState.serverVersion`, from the last answer kept on the phone; no line before one).
-  Below the card, muted, "This app: version 2026.11.14" (the APK's versionName; Nov 14, 2026, Android only; iOS not
+  **App updates** (Android, the release build only; Dec 26, 2026; iOS updates otherwise) under it: a row that says how
+  the update stands and does what comes next on a tap: "Journal is up to date · Checked Dec 26, 14:20. Tap to check
+  again.", "Journal 2026.12.26.2 is available · Tap to update now, or it installs once you leave Journal", "Downloading
+  Journal 2026.12.26.2… 40%", "Allow Journal to install updates" (opens Android's page for it, once per phone), "Update
+  failed: …"; and **Install updates automatically** (on). How it works: [releases.md](../releases.md), "Updates on the
+  phone".
+  Last, muted, "This app: version 2026.11.14" (the APK's versionName; Nov 14, 2026, Android only; iOS not
   built yet). Both can be selected to copy.
 
 The pages, and what each holds:

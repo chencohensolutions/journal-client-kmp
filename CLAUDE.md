@@ -103,7 +103,8 @@ cd iosApp && xcodebuild -project iosApp.xcodeproj -scheme iosApp \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 ```
 
-Releases: `git push origin main:release/<version>` builds and publishes the APK on GitHub ([docs/releases.md](docs/releases.md)).
+Releases: every merge into main that changes the app is signed and published by GitHub, and the phones install it by
+themselves (`work/AppUpdates.kt`, sharedLogic `update/`; [docs/releases.md](docs/releases.md)).
 
 Test results land in `sharedLogic/build/test-results/<task>/*.xml`.
 
