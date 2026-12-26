@@ -84,6 +84,7 @@ import com.chencohensolution.journal.settings.SettingsController
 import com.chencohensolution.journal.stories.StoriesController
 import com.chencohensolution.journal.storage.FreeUpController
 import com.chencohensolution.journal.storage.PhoneStorage
+import com.chencohensolution.journal.work.AppUpdates
 
 /**
  * The server's copies: its list of photos, their previews kept here, originals downloaded and kept, and what is kept
@@ -511,6 +512,8 @@ private fun LibraryScreens(
                                         server.storage.trimToLimit()
                                         previewBytes = server.storage.usedBytes()
                                     }
+                                    val updateState by AppUpdates.state.collectAsStateWithLifecycle()
+                                    val automaticUpdates by AppUpdates.automatic.collectAsStateWithLifecycle()
                                     SettingsScreen(
                                         settings = settingsState,
                                         page = (route as? Route.SettingsPageRoute)?.page ?: SettingsPage.MAIN,
@@ -553,6 +556,17 @@ private fun LibraryScreens(
                                         syncProgress = syncProgress,
                                         cameras = camerasState.takeIf { features?.cameras == true },
                                         soundFolders = soundFoldersState.takeIf { features?.soundFolders == true },
+                                        updates = if (AppUpdates.selfUpdating(context)) {
+                                            AppUpdatesUi(
+                                                updateState,
+                                                automaticUpdates,
+                                                check = { AppUpdates.check(context) },
+                                                update = { AppUpdates.update(context, it) },
+                                                setAutomatic = { AppUpdates.setAutomatic(context, it) },
+                                            )
+                                        } else {
+                                            null
+                                        },
                                     )
                                 }
                                 Route.BackupSettings -> {

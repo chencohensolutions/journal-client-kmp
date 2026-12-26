@@ -23,6 +23,7 @@ import com.chencohensolution.journal.talk.isTalkLink
 import com.chencohensolution.journal.ui.JournalTheme
 import com.chencohensolution.journal.ui.library.JournalCast
 import com.chencohensolution.journal.ui.library.LibraryApp
+import com.chencohensolution.journal.work.AppUpdates
 import com.chencohensolution.journal.work.freeUp
 
 class MainActivity : ComponentActivity() {
@@ -120,12 +121,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        AppUpdates.cameToFront(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openLink(intent)
     }
 
     private fun openLink(intent: Intent?) {
+        if (intent?.action == AppUpdates.ACTION_UPDATE) {
+            AppUpdates.updateFromNotification(this)
+            return
+        }
         val data = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
         if (parseSwapLink(data) != null) {
             swapLink = data

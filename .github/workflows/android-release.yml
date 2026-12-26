@@ -1,7 +1,8 @@
 # Publishes the Android app (docs/releases.md) on the GitHub Release v<version>: the arm64 APK signed with the
-# release key. It runs by itself on every push to main and releases the version in the VERSION file once (raise it
-# with scripts/bump-version.sh); a version already released is skipped in seconds. A branch named release/<version>,
-# such as release/2026.11.14.2, releases that version from any commit:
+# release key. Every push to main that changes the app is released by itself, and the phones install it by themselves
+# (AppUpdates.kt). Its version is the VERSION file's when that is new, else today's next one
+# (scripts/release-version.sh). A push that changes only docs, the iOS app or scripts releases nothing. A branch named
+# release/<version>, such as release/2026.11.14.2, releases that version from any commit:
 #
 #   git push origin main:release/2026.11.14.2
 #
@@ -9,9 +10,9 @@
 #   https://github.com/chencohensolutions/journal-client-kmp/releases/latest/download/journal-android.apk
 #
 # Needs the secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS (and ANDROID_KEY_PASSWORD
-# when the key's password differs from the keystore's), best kept in the "release" environment with the owner as its
-# required reviewer (docs/releases.md): then nothing is signed until the owner approves the run. A published version
-# is never replaced: release a higher one. Actions are pinned by commit.
+# when the key's password differs from the keystore's), kept in the "release" environment (docs/releases.md). With a
+# required reviewer on that environment nothing is signed until they approve the run, so phones wait for that. A
+# published version is never replaced: release a higher one. Actions are pinned by commit.
 name: Android release
 
 on:
@@ -27,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Decides what to release, without the signing key, so a push to main with nothing new never waits for approval.
+  # Decides what to release, without the signing key, so a push to main with nothing new ends in seconds.
   version:
     runs-on: ubuntu-latest
     outputs:
@@ -36,15 +37,21 @@ jobs:
       skip: ${{ steps.version.outputs.skip }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # the releases' tags, to see what changed since the last one
 
       - name: Version
         id: version
         run: |
           if [ "$GITHUB_REF_NAME" = main ]; then
-            # A push to main releases the VERSION file's version, once: a version already released is skipped.
-            version="$(tr -d ' \r\n' < VERSION)"
-            if gh release view "v$version" >/dev/null 2>&1; then
-              echo "Release v$version exists already: nothing to do (scripts/bump-version.sh makes a new version)"
+            released="$(gh release list --limit 200 --json tagName --jq '.[].tagName')"
+            file="$(tr -d ' \r\n' < VERSION)"
+            version="$(scripts/release-version.sh "$file" "$(date -u +%Y.%m.%d)" <<< "$released")"
+            latest="$(gh release view --json tagName --jq .tagName 2>/dev/null || true)"
+            # Nothing the APK is made of changed since the last release, and VERSION wasn't raised: no release.
+            if [ "$version" != "$file" ] && [ -n "$latest" ] && git rev-parse -q --verify "refs/tags/$latest" >/dev/null &&
+              git diff --quiet "refs/tags/$latest" HEAD -- androidApp sharedLogic gradle '*.gradle.kts' gradle.properties; then
+              echo "The app is the same as in $latest: nothing to release"
               echo "skip=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -114,9 +121,18 @@ jobs:
             -PversionName=${{ needs.version.outputs.name }} -PversionCode=${{ needs.version.outputs.code }}
           mkdir -p dist
           cp androidApp/build/outputs/apk/release/androidApp-release.apk dist/journal-android.apk
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs dist/journal-android.apk | head -3
+          # Signed with the key of every release before it, or no phone would take it as an update.
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs dist/journal-android.apk > certs.txt
+          head -3 certs.txt
+          if ! grep -qi "certificate SHA-256 digest: $RELEASE_CERTIFICATE" certs.txt; then
+            echo "This APK isn't signed with Journal's release key: check the ANDROID_KEYSTORE_BASE64 secret" >&2
+            exit 1
+          fi
           (cd dist && sha256sum journal-android.apk > journal-android.apk.sha256 && cat journal-android.apk.sha256)
         env:
+          # The SHA-256 of the release key's certificate (public: it is in every released APK).
+          RELEASE_CERTIFICATE: cae3be69d29cb633cfb63a40ca0bd191ef2d8900ab952469b66aa637a083074c
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}

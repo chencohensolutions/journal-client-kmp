@@ -124,6 +124,10 @@ class PhotoSafetyTest {
             "android.permission.ACCESS_BACKGROUND_LOCATION",
             // Not about photos: Hidden collections opens behind the phone's lock (BiometricPrompt).
             "android.permission.USE_BIOMETRIC",
+            // The app updating itself from its GitHub releases (Dec 26, 2026): installs only Journal's own APK.
+            "android.permission.REQUEST_INSTALL_PACKAGES",
+            "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
+            "android.permission.ENFORCE_UPDATE_OWNERSHIP",
             // Not about photos: keeps the Wi-Fi awake while casting to a TV, so the TV can reach the phone.
             "android.permission.WAKE_LOCK",
             "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
