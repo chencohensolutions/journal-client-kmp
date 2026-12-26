@@ -1,6 +1,7 @@
 package com.chencohensolution.journal.ui.library
 
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
@@ -27,6 +28,8 @@ import com.chencohensolution.journal.storage.FreeUpResult
 import com.chencohensolution.journal.storage.FreeUpRule
 import com.chencohensolution.journal.storage.FreeUpState
 import com.chencohensolution.journal.storage.KeptReason
+import com.chencohensolution.journal.update.AppRelease
+import com.chencohensolution.journal.update.UpdateState
 
 // Settings' first page: the groups, with backup on and waiting, previews kept, and the library syncing after a change in
 // Hidden collections. See docs/previews.md.
@@ -44,6 +47,20 @@ fun Settings() = Screen {
         storage = storage,
         syncProgress = SyncProgress(done = 38_000, total = 95_412),
     )
+}
+
+// Settings › App updates (the release build only): a release found, and one waiting for Android's permission.
+
+@PreviewTest
+@Preview(name = "light", device = "spec:width=390dp,height=520dp,dpi=420", showBackground = true)
+@Preview(name = "dark", device = "spec:width=390dp,height=520dp,dpi=420", showBackground = true, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun SettingsAppUpdates() = Screen {
+    val release = AppRelease("2026.12.26.2", "", 0, "")
+    Column {
+        AppUpdatesSection(AppUpdatesUi(UpdateState.Available(release), automatic = true))
+        AppUpdatesSection(AppUpdatesUi(UpdateState.NeedsPermission(release), automatic = false))
+    }
 }
 
 // Settings › Show in the app: each kind with its total and what isn't backed up, WhatsApp hidden on all devices.

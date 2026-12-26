@@ -1405,4 +1405,26 @@
     <string name="talk_disconnect_body">שום דבר חדש מהצ׳אטים לא יישמר כאן. מה שכבר כאן נשאר.</string>
     <string name="talk_offline">אין חיבור לשרת. מה שמוצג הוא מקודם.</string>
     <string name="talk_unsupported">השרת שלך עוד לא יכול לשמור צ׳אטים של Talk: צריך לעדכן קודם את journal-server.</string>
+    <!-- App updates (Settings) -->
+    <string name="update_title">עדכוני האפליקציה</string>
+    <string name="update_latest">Journal מעודכנת</string>
+    <string name="update_checked">נבדק ב־%1$s. הקשה לבדיקה חוזרת.</string>
+    <string name="update_tap_check">הקשה לבדיקה</string>
+    <string name="update_checking">מחפשים עדכון…</string>
+    <string name="update_available">יש גרסה חדשה של Journal: %1$s</string>
+    <string name="update_tap">הקשה לעדכון</string>
+    <string name="update_tap_or_wait">הקשה לעדכון עכשיו, או שהוא יותקן אחרי שיוצאים מ־Journal</string>
+    <string name="update_tap_again">הקשה לניסיון נוסף</string>
+    <string name="update_downloading">מורידים את Journal %1$s… %2$d%%</string>
+    <string name="update_installing">מתקינים את Journal %1$s…</string>
+    <string name="update_permission">לאפשר ל־Journal להתקין עדכונים</string>
+    <string name="update_permission_body">מקישים, מפעילים את „התרה מהמקור הזה” עבור Journal וחוזרים לכאן.</string>
+    <string name="update_failed">העדכון נכשל: %1$s</string>
+    <string name="update_failed_check">אין חיבור ל־GitHub</string>
+    <string name="update_failed_checksum">הקובץ שהורד לא תואם לבדיקת התקינות</string>
+    <string name="update_failed_signature">הקובץ אינו גרסה חדשה של Journal חתומה באותו מפתח</string>
+    <string name="update_failed_install">אנדרואיד לא התקין אותו</string>
+    <string name="update_done">Journal עודכנה לגרסה %1$s</string>
+    <string name="update_automatic">להתקין עדכונים אוטומטית</string>
+    <string name="update_automatic_body">ב־Wi-Fi, כש־Journal סגורה ולא מגבה. כבוי: מגיעה התראה, ומקישים כדי לעדכן.</string>
 </resources>

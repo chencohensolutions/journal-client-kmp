@@ -1339,4 +1339,26 @@
     <string name="talk_disconnect_body">Nothing new from your chats will be kept here. What is here stays.</string>
     <string name="talk_offline">Can’t reach your server. What shows is from before.</string>
     <string name="talk_unsupported">Your server can’t keep Talk chats yet: update journal-server first.</string>
+    <!-- App updates (Settings) -->
+    <string name="update_title">App updates</string>
+    <string name="update_latest">Journal is up to date</string>
+    <string name="update_checked">Checked %1$s. Tap to check again.</string>
+    <string name="update_tap_check">Tap to check</string>
+    <string name="update_checking">Checking for an update…</string>
+    <string name="update_available">Journal %1$s is available</string>
+    <string name="update_tap">Tap to update</string>
+    <string name="update_tap_or_wait">Tap to update now, or it installs once you leave Journal</string>
+    <string name="update_tap_again">Tap to try again</string>
+    <string name="update_downloading">Downloading Journal %1$s… %2$d%%</string>
+    <string name="update_installing">Installing Journal %1$s…</string>
+    <string name="update_permission">Allow Journal to install updates</string>
+    <string name="update_permission_body">Tap, turn on “Allow from this source” for Journal, and come back.</string>
+    <string name="update_failed">Update failed: %1$s</string>
+    <string name="update_failed_check">couldn’t reach GitHub</string>
+    <string name="update_failed_checksum">the download doesn’t match its checksum</string>
+    <string name="update_failed_signature">the download isn’t a newer Journal signed with the same key</string>
+    <string name="update_failed_install">Android didn’t install it</string>
+    <string name="update_done">Journal updated to %1$s</string>
+    <string name="update_automatic">Install updates automatically</string>
+    <string name="update_automatic_body">On Wi-Fi, when Journal is closed and not backing up. Off: a notification, and you tap to update.</string>
 </resources>

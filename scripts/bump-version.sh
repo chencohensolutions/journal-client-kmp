@@ -4,8 +4,8 @@
 # usage: scripts/bump-version.sh [<version>]   (default: today, such as 2026.11.14; 2026.11.14.2 if today's is taken)
 #
 # The app and the server share this scheme: a version is the day it was built, YYYY.MM.DD, with .2, .3, ... for a
-# second or third version on the same day. A push to main that changes VERSION publishes that version on the GitHub
-# Releases page (.github/workflows/android-release.yml, docs/releases.md), so run this when the app is ready to release.
+# second or third version on the same day. Releases don't need it: a push to main is released under today's next version
+# (scripts/release-version.sh, docs/releases.md); a VERSION above every release is used as it is.
 set -eu
 cd "$(dirname "$0")/.."
 file=VERSION

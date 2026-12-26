@@ -132,6 +132,8 @@ internal fun SettingsScreen(
     soundFolders: SoundFoldersState? = null,
     /** Models on this phone, for its row under Search; null or none listed: no row. */
     models: com.chencohensolution.journal.local.PhoneModelsState? = null,
+    /** App updates; null when this build doesn't update itself (no section). */
+    updates: AppUpdatesUi? = null,
 ) {
     val title = when (page) {
         SettingsPage.MAIN -> R.string.library_settings
@@ -143,7 +145,7 @@ internal fun SettingsScreen(
 
     SettingsScaffold(stringResource(title), actions.back) {
         when (page) {
-            SettingsPage.MAIN -> MainPage(settings, actions, kinds, backup, storage, storageActions, syncProgress, phoneSearch, indexing, cameras, soundFolders, models)
+            SettingsPage.MAIN -> MainPage(settings, actions, kinds, backup, storage, storageActions, syncProgress, phoneSearch, indexing, cameras, soundFolders, models, updates)
             SettingsPage.SHOWN -> ShowInAppPage(kinds, actions.openBackup, actions.openHidden)
             SettingsPage.MOMENTS -> MomentsPage(settings, actions)
             SettingsPage.STORAGE -> if (storage != null) StorageSection(storage, storageActions)
@@ -167,6 +169,7 @@ private fun MainPage(
     cameras: CamerasState?,
     soundFolders: SoundFoldersState?,
     models: com.chencohensolution.journal.local.PhoneModelsState?,
+    updates: AppUpdatesUi?,
 ) {
     SectionTitle(stringResource(R.string.settings_library_title))
     Card {
@@ -225,6 +228,7 @@ private fun MainPage(
     AdvancedSection(settings.momentsPaging) { actions.openPage(SettingsPage.LOADING_MOMENTS) }
     LaunchedEffect(Unit) { actions.refreshServer() }
     ServerSection(settings.serverAddress, settings.serverId, settings.serverVersion)
+    if (updates != null) AppUpdatesSection(updates)
     AppVersionLine(appVersion())
 }
 
