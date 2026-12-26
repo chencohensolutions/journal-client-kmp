@@ -1355,6 +1355,8 @@
     <string name="update_permission_body">Tap, let Journal install apps on the page that opens, and come back.</string>
     <string name="update_failed">Update failed: %1$s</string>
     <string name="update_failed_check">couldn’t reach GitHub</string>
+    <string name="update_failed_download">the download stopped</string>
+    <string name="update_download_title">Journal %1$s</string>
     <string name="update_failed_checksum">the download doesn’t match its checksum</string>
     <string name="update_failed_signature">the download isn’t a newer Journal signed with the same key</string>
     <string name="update_failed_install">Android didn’t install it</string>

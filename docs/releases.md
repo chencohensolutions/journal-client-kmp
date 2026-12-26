@@ -33,15 +33,16 @@ at <https://github.com/chencohensolutions/journal-client-kmp/releases/latest/dow
 The release build updates itself (Android; `work/AppUpdates.kt`, its rules in sharedLogic `update/`, copied from the
 Talk app). It asks GitHub for the repository's latest release each hour on Wi-Fi, and when the app comes to the screen
 (at most every 5 minutes), with nothing about the user or the phone in the question. A release with a higher
-versionCode is downloaded (about 36 MB) and checked: its SHA-256 as GitHub gives it, that it is Journal, newer, and
-signed with the same key. It installs when Journal isn't on screen, backing up, freeing up space or casting, else it
+versionCode is downloaded by Android's own download service (about 36 MB; it goes on when Journal is closed and
+resumes after a lost connection; by itself only on Wi-Fi) and checked: its SHA-256 as GitHub gives it, that it is
+Journal, newer, and signed with the same key. It installs when Journal isn't on screen, backing up, freeing up space or casting, else it
 tries again some minutes later. A silent notification says "Journal updated to 2026.12.26.2".
 
 - Android asks once per phone: Settings › App updates › "Allow Journal to install updates" (Install unknown apps for
   Journal). Until then a new release is a notification, once per version. After it no tap is needed.
 - Google Play Protect may ask about a version Google hasn't seen ("App scan recommended": scan it, or More details ›
   Install without scanning), over whatever is on the screen, also for an update in the background; it did on the
-  emulator (Dec 26, 2026, a test key). A version refused there isn't tried again by itself: a notification, and a tap.
+  emulator for the first install of each version (Dec 26, 2026, a test key). A version refused there isn't tried again by itself: a notification, and a tap.
 - **Install updates automatically** (Settings › App updates, on): off, a release is only a notification.
 - The first version with the updater (Dec 26, 2026) has to be installed by hand over an older one.
 - Debug, `profile` and UI lab builds never update themselves (`R.bool.self_update`, true only in `src/release`): they

@@ -1421,6 +1421,8 @@
     <string name="update_permission_body">מקישים, מאפשרים ל־Journal להתקין אפליקציות בדף שנפתח, וחוזרים לכאן.</string>
     <string name="update_failed">העדכון נכשל: %1$s</string>
     <string name="update_failed_check">אין חיבור ל־GitHub</string>
+    <string name="update_failed_download">ההורדה נעצרה</string>
+    <string name="update_download_title">Journal %1$s</string>
     <string name="update_failed_checksum">הקובץ שהורד לא תואם לבדיקת התקינות</string>
     <string name="update_failed_signature">הקובץ אינו גרסה חדשה של Journal חתומה באותו מפתח</string>
     <string name="update_failed_install">אנדרואיד לא התקין אותו</string>

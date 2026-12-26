@@ -20,8 +20,8 @@ import com.chencohensolution.journal.update.UpdateState
 internal class AppUpdatesUi(
     val state: UpdateState,
     val automatic: Boolean,
-    /** Android lets Journal install apps, so an update found installs by itself with [automatic] on. */
-    val canInstall: Boolean = true,
+    /** The release found installs by itself once the app is left: allowed, and not refused before. */
+    val installsItself: Boolean = true,
     val check: () -> Unit = {},
     val update: (AppRelease) -> Unit = {},
     val setAutomatic: (Boolean) -> Unit = {},
@@ -37,7 +37,7 @@ internal fun AppUpdatesSection(updates: AppUpdatesUi) {
             UpdateState.Checking -> UpdateRow(stringResource(R.string.update_checking), null, null)
             is UpdateState.Available -> UpdateRow(
                 stringResource(R.string.update_available, state.release.version),
-                stringResource(if (updates.automatic && updates.canInstall) R.string.update_tap_or_wait else R.string.update_tap),
+                stringResource(if (updates.installsItself) R.string.update_tap_or_wait else R.string.update_tap),
             ) { updates.update(state.release) }
             is UpdateState.Downloading -> UpdateRow(stringResource(R.string.update_downloading, state.release.version, state.percent), null, null)
             is UpdateState.Installing -> UpdateRow(stringResource(R.string.update_installing, state.release.version), null, null)

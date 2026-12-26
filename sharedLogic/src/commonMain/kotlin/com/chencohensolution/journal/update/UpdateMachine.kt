@@ -79,7 +79,7 @@ object UpdateMachine {
 
     /**
      * The background work's next step for [offer]; [inUse]: the app on screen, backing up, freeing up space or casting.
-     * [refused]: the version an install in the background last ended without installing. Play Protect may ask over
+     * [refused]: the version whose install last ended without installing. Play Protect may ask over
      * whatever is on the screen, so a version refused there isn't tried again by itself, only on a tap.
      */
     fun unattended(automatic: Boolean, offer: AppRelease?, refused: String?, canInstall: Boolean, busy: Boolean, inUse: Boolean): UnattendedStep = when {

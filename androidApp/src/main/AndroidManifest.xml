@@ -113,6 +113,14 @@
         <receiver
             android:name=".work.UpdateInstallReceiver"
             android:exported="false" />
+        <!-- Exported for Android's download provider, which isn't the system's own user; it only starts our own check. -->
+        <receiver
+            android:name=".work.UpdateDownloadedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name=".work.UpdatedReceiver"
             android:exported="false">

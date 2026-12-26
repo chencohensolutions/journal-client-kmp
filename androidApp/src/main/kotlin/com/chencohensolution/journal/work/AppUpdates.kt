@@ -2,6 +2,7 @@ package com.chencohensolution.journal.work
 
 import android.Manifest
 import android.app.ActivityManager
+import android.app.DownloadManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,6 +13,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -41,9 +43,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,8 +74,17 @@ object AppUpdates {
     /** The version being installed: "Journal updated to …" once Android has replaced the app. */
     private const val KEY_INSTALLING = "installing_version"
 
-    /** The version an install in the background ended without installing (UpdateMachine.unattended). */
+    /** The version whose install ended without installing: only a tap tries it again (UpdateMachine.unattended). */
     private const val KEY_REFUSED = "refused_version"
+
+    /** The system's download under way or done, and the version it is of. */
+    private const val KEY_DOWNLOAD = "download_id"
+    private const val KEY_DOWNLOADING = "download_version"
+
+    /** The app's own folder on the shared storage, where the system may write its download. */
+    private const val FOLDER = "updates"
+    private const val USER_AGENT = "Journal-Android"
+    private const val STUCK_MILLIS = 2 * 60_000L
     private const val HOURLY_WORK = "app-update-hourly"
     private const val INSTALL_WORK = "app-update-install"
     private const val CHANNEL = "app_updates"
@@ -156,7 +169,7 @@ object AppUpdates {
         unattended = false
         scope.launch {
             try {
-                val file = withContext(Dispatchers.IO) { download(app, release) }
+                val file = withContext(Dispatchers.IO) { download(app, release, tapped = true) }
                 _state.value = UpdateState.Installing(release)
                 withContext(Dispatchers.IO) { install(app, file, release) }
             } catch (e: Exception) {
@@ -181,6 +194,9 @@ object AppUpdates {
         load(app)
         val offer = findOffer(app)
         val busy = UpdateMachine.busy(_state.value)
+        // Installing when Android closed the app, and this is still the old version: its question was refused or is
+        // still waiting for an answer. Not asked again.
+        if (!busy) refuseInstalling(app)
         val refused = prefs(app).getString(KEY_REFUSED, null)
         when (UpdateMachine.unattended(_automatic.value, offer, refused, app.packageManager.canRequestPackageInstalls(), busy, inUse(app))) {
             UnattendedStep.NOTHING -> return true
@@ -197,7 +213,7 @@ object AppUpdates {
         offer!!
         _state.value = UpdateState.Downloading(offer, 0)
         try {
-            val file = withContext(Dispatchers.IO) { download(app, offer) }
+            val file = withContext(Dispatchers.IO) { download(app, offer, tapped = false) }
             if (inUse(app)) {
                 _state.value = UpdateState.Available(offer)
                 return false
@@ -211,6 +227,16 @@ object AppUpdates {
         }
         return true
     }
+
+    /** The version being installed wasn't: it is not tried again by itself. */
+    private fun refuseInstalling(context: Context) {
+        val version = prefs(context).getString(KEY_INSTALLING, null) ?: return
+        prefs(context).edit().remove(KEY_INSTALLING).putString(KEY_REFUSED, version).apply()
+    }
+
+    /** Whether the release in [state] installs by itself once the app is left (Settings says so). */
+    fun installsItself(context: Context, state: UpdateState): Boolean = _automatic.value && state is UpdateState.Available &&
+        context.packageManager.canRequestPackageInstalls() && prefs(context).getString(KEY_REFUSED, null) != state.release.version
 
     /** Installing restarts the app: not while it is on screen, backing up, freeing up space or casting. */
     private suspend fun inUse(app: Context): Boolean {
@@ -271,37 +297,57 @@ object AppUpdates {
         offer
     }
 
-    private fun download(app: Context, release: AppRelease): File {
-        val folder = File(app.cacheDir, "updates").apply { mkdirs() }
+    /**
+     * The APK of [release], downloaded by Android's DownloadManager and checked. Android blocks the network of an app in
+     * the background once its job is over, which cut the app's own downloads; the system's download goes on, resumes
+     * after a lost connection, and is taken up again by the next run ([UpdateDownloadedReceiver]). [tapped]: any
+     * network; else only Wi-Fi.
+     */
+    private suspend fun download(app: Context, release: AppRelease, tapped: Boolean): File {
+        val folder = app.getExternalFilesDir(FOLDER) ?: error(app.getString(R.string.update_failed_install))
         val file = File(folder, "journal-${release.version}.apk")
-        // Downloaded already by a run that found the app in use.
-        if (file.exists() && sha256(file) == release.sha256) return file
-        folder.listFiles()?.forEach { it.delete() }
-        val connection = open(release.apkUrl, "application/octet-stream")
-        try {
-            val total = connection.contentLengthLong.takeIf { it > 0 } ?: release.size
-            connection.inputStream.use { input ->
-                file.outputStream().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    var done = 0L
-                    var shown = 0
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        output.write(buffer, 0, n)
-                        done += n
-                        val percent = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
-                        if (percent != shown) {
-                            shown = percent
-                            _state.value = UpdateState.Downloading(release, percent)
-                        }
-                    }
-                }
+        val manager = app.getSystemService(DownloadManager::class.java)
+        var id = prefs(app).getLong(KEY_DOWNLOAD, -1)
+        val started = if (prefs(app).getString(KEY_DOWNLOADING, null) == release.version) progress(manager, id) else null
+        // A download waiting for Wi-Fi is started again on any network when the user taps Update.
+        val goesOn = started != null && started.status != DownloadManager.STATUS_FAILED &&
+            (started.status == DownloadManager.STATUS_SUCCESSFUL || !tapped) &&
+            (started.status != DownloadManager.STATUS_SUCCESSFUL || file.exists())
+        if (!goesOn) {
+            if (id >= 0) manager.remove(id)
+            folder.listFiles()?.forEach { it.delete() }
+            val request = DownloadManager.Request(Uri.parse(release.apkUrl))
+                .setTitle(app.getString(R.string.update_download_title, release.version))
+                .setAllowedOverMetered(tapped)
+                .addRequestHeader("User-Agent", USER_AGENT)
+                .setDestinationInExternalFilesDir(app, FOLDER, file.name)
+            id = manager.enqueue(request)
+            prefs(app).edit().putLong(KEY_DOWNLOAD, id).putString(KEY_DOWNLOADING, release.version).apply()
+        }
+        var done = -1L
+        var movedAt = SystemClock.elapsedRealtime()
+        while (true) {
+            val now = progress(manager, id) ?: error(app.getString(R.string.update_failed_download))
+            if (now.status == DownloadManager.STATUS_SUCCESSFUL) break
+            if (now.status == DownloadManager.STATUS_FAILED) {
+                manager.remove(id)
+                error(app.getString(R.string.update_failed_download))
             }
-        } finally {
-            connection.disconnect()
+            if (now.done != done) {
+                done = now.done
+                movedAt = SystemClock.elapsedRealtime()
+                val total = if (now.total > 0) now.total else release.size
+                val percent = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
+                _state.value = UpdateState.Downloading(release, percent)
+            } else if (SystemClock.elapsedRealtime() - movedAt > STUCK_MILLIS) {
+                // Started by a tap it ends here; in the background Android goes on with it when it can.
+                if (tapped) manager.remove(id)
+                error(app.getString(R.string.update_failed_download))
+            }
+            delay(500)
         }
         if (sha256(file) != release.sha256) {
+            manager.remove(id)
             file.delete()
             error(app.getString(R.string.update_failed_checksum))
         }
@@ -311,10 +357,36 @@ object AppUpdates {
         if (downloaded == null || downloaded.packageName != app.packageName ||
             downloaded.longVersionCode <= own.longVersionCode || signers(downloaded) != signers(own)
         ) {
+            manager.remove(id)
             file.delete()
             error(app.getString(R.string.update_failed_signature))
         }
         return file
+    }
+
+    private class Progress(val status: Int, val done: Long, val total: Long)
+
+    /** How the system's download [id] stands; null when there is none. */
+    private fun progress(manager: DownloadManager, id: Long): Progress? {
+        if (id < 0) return null
+        return manager.query(DownloadManager.Query().setFilterById(id))?.use { row ->
+            fun long(column: String) = row.getLong(row.getColumnIndexOrThrow(column))
+            if (!row.moveToFirst()) {
+                null
+            } else {
+                Progress(
+                    long(DownloadManager.COLUMN_STATUS).toInt(),
+                    long(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR),
+                    long(DownloadManager.COLUMN_TOTAL_SIZE_BYTES),
+                )
+            }
+        }
+    }
+
+    /** The system finished download [id]: if it is ours and no run waits for it, a run installs it. */
+    internal fun downloaded(context: Context, id: Long) {
+        if (!selfUpdating(context) || id < 0 || id != prefs(context).getLong(KEY_DOWNLOAD, -1)) return
+        if (!UpdateMachine.busy(_state.value)) installSoon(context.applicationContext)
     }
 
     private fun sha256(file: File): String {
@@ -372,8 +444,7 @@ object AppUpdates {
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
         Log.i(TAG, "installer: $status ($code) ${message.orEmpty()}")
         if (status == InstallerStatus.ABORTED || status == InstallerStatus.FAILED) {
-            val version = prefs(context).getString(KEY_INSTALLING, null)
-            prefs(context).edit().remove(KEY_INSTALLING).apply { if (unattended) putString(KEY_REFUSED, version) }.apply()
+            refuseInstalling(context)
         }
         val release = (_state.value as? UpdateState.Installing)?.release
         val (next, confirmBy) = UpdateMachine.installed(_state.value, status, unattended, message ?: context.getString(R.string.update_failed_install))
@@ -395,7 +466,10 @@ object AppUpdates {
         lookHourly(context.applicationContext)
         val version = prefs(context).getString(KEY_INSTALLING, null) ?: return
         prefs(context).edit().remove(KEY_INSTALLING).apply()
-        File(context.cacheDir, "updates").deleteRecursively()
+        val download = prefs(context).getLong(KEY_DOWNLOAD, -1)
+        if (download >= 0) context.getSystemService(DownloadManager::class.java).remove(download)
+        prefs(context).edit().remove(KEY_DOWNLOAD).remove(KEY_DOWNLOADING).remove(KEY_REFUSED).apply()
+        context.getExternalFilesDir(FOLDER)?.deleteRecursively()
         notifications(context).cancel(AVAILABLE_ID)
         notify(
             context, UPDATED_ID, context.getString(R.string.update_done, version), null,
@@ -410,9 +484,11 @@ object AppUpdates {
         notifyAvailable(app, offer, PendingIntent.getActivity(app, AVAILABLE_ID, update, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
     }
 
-    private fun notifyAvailable(context: Context, release: AppRelease, tap: PendingIntent) = notify(
-        context, AVAILABLE_ID, context.getString(R.string.update_available, release.version), context.getString(R.string.update_tap), tap,
-    )
+    private fun notifyAvailable(context: Context, release: AppRelease, tap: PendingIntent) {
+        // "Journal updated to …" goes first: Android groups the two, and a tap on the group only opens the app.
+        notifications(context).cancel(UPDATED_ID)
+        notify(context, AVAILABLE_ID, context.getString(R.string.update_available, release.version), context.getString(R.string.update_tap), tap)
+    }
 
     private fun notify(context: Context, id: Int, title: String, text: String?, tap: PendingIntent) {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
@@ -440,7 +516,7 @@ object AppUpdates {
         connectTimeout = 15_000
         readTimeout = 30_000
         setRequestProperty("Accept", accept)
-        setRequestProperty("User-Agent", "Journal-Android")
+        setRequestProperty("User-Agent", USER_AGENT)
         if (responseCode !in 200..299) {
             disconnect()
             error("HTTP $responseCode")
@@ -451,6 +527,14 @@ object AppUpdates {
 /** Android's answers to an update's install ([AppUpdates]). */
 class UpdateInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = AppUpdates.installed(context, intent)
+}
+
+/** The system finished a download of this app's: the update's, when no run waits for it ([AppUpdates]). */
+class UpdateDownloadedReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
+        AppUpdates.downloaded(context, intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1))
+    }
 }
 
 /** The app was replaced by another version of itself ([AppUpdates]). */
@@ -464,8 +548,10 @@ class UpdatedReceiver : BroadcastReceiver() {
 class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = try {
         if (AppUpdates.installUnattended(applicationContext)) Result.success() else Result.retry()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
-        // The next hourly run tries again.
+        // The next hourly run tries again, or the download's end does.
         Log.w("AppUpdates", "updating in the background", e)
         Result.success()
     }
